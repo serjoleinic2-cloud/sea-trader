@@ -43,7 +43,8 @@ var world_state: Dictionary = {
 	"last_session_timestamp": 0,
 	"known_port_chunks": [],
 	"explored_chunks": {},
-	"chunk_generation_version": 1
+	"chunk_generation_version": 1,
+	"active_world_event": {}
 }
 
 # ============================================================================
@@ -235,7 +236,8 @@ func reset_to_defaults() -> void:
 		"last_session_timestamp": 0,
 		"known_port_chunks": [],
 		"explored_chunks": {},
-		"chunk_generation_version": 1
+		"chunk_generation_version": 1,
+		"active_world_event": {}
 	}
 	ship_state = {
 		"reverse_gear": false,
