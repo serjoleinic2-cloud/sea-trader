@@ -37,49 +37,36 @@ func save_game() -> bool:
 		push_error("SaveSystem: Cannot access user://")
 		return false
 
-	if not dir.dir_exists("saves"):
-		dir.make_dir("saves")
+	if dir.make_dir_recursive("saves") != OK:
+		return false
 
 	# Build save data
-	GameState.world_state.last_session_timestamp = int(Time.get_unix_time_from_system())
 	var save_data: Dictionary = _serialize_game_state()
+	var now := int(Time.get_unix_time_from_system())
+	save_data.world_state.last_session_timestamp = now
 	var meta: Dictionary = {
 		"version": CURRENT_SAVE_VERSION,
 		"timestamp": Time.get_unix_time_from_system(),
 		"checksum": ""  # TODO: implement checksum when gameplay requires integrity
 	}
 
-	# Backup existing save
-	if _valid_save(_read_json(SAVE_DIR + SAVE_MAIN)):
-		_copy_file(SAVE_DIR + SAVE_MAIN, SAVE_DIR + SAVE_BACKUP)
-		_copy_file(SAVE_DIR + SAVE_META, SAVE_DIR + SAVE_META + ".bak")
-
-	# Write new save
-	var main_file: FileAccess = FileAccess.open(SAVE_DIR + SAVE_MAIN, FileAccess.WRITE)
-	if main_file == null:
-		push_error("SaveSystem: Cannot write save_main.json")
+	# Publish complete files only. A failed backup must never truncate either generation.
+	var main := SAVE_DIR + SAVE_MAIN
+	var backup := SAVE_DIR + SAVE_BACKUP
+	var meta_path := SAVE_DIR + SAVE_META
+	if not _write_json(main + ".tmp", save_data):
 		return false
-	main_file.store_string(JSON.stringify(save_data))
-	main_file.flush()
-	var main_error: Error = main_file.get_error()
-	main_file.close()
-	if main_error != OK:
-		push_error("SaveSystem: Failed writing save data.")
+	if _valid_save(_read_json(main)):
+		if not _copy_file(main, backup + ".tmp") or DirAccess.rename_absolute(backup + ".tmp", backup) != OK:
+			return false
+		if FileAccess.file_exists(meta_path) and _copy_file(meta_path, meta_path + ".bak.tmp"):
+			DirAccess.rename_absolute(meta_path + ".bak.tmp", meta_path + ".bak")
+	if DirAccess.rename_absolute(main + ".tmp", main) != OK:
 		return false
-
-	# Write meta
-	var meta_file: FileAccess = FileAccess.open(SAVE_DIR + SAVE_META, FileAccess.WRITE)
-	if meta_file == null:
-		push_error("SaveSystem: Cannot write save_meta.json")
-		return false
-	meta_file.store_string(JSON.stringify(meta))
-	meta_file.flush()
-	var meta_error: Error = meta_file.get_error()
-	meta_file.close()
-	if meta_error != OK:
-		push_error("SaveSystem: Failed writing save metadata.")
-		return false
-
+	GameState.world_state.last_session_timestamp = now
+	# The authoritative version is inside main. Once committed, callers must not roll back.
+	if not _write_json(meta_path + ".tmp", meta) or DirAccess.rename_absolute(meta_path + ".tmp", meta_path) != OK:
+		push_warning("SaveSystem: Game saved, optional metadata not updated.")
 	EventBus.game_saved.emit()
 	return true
 
@@ -90,16 +77,18 @@ func load_game() -> bool:
 		return false
 
 	# Try main save
+	var meta_path := SAVE_DIR + SAVE_META
 	var main_data: Dictionary = _read_json(SAVE_DIR + SAVE_MAIN)
 	if not _valid_save(main_data):
 		push_warning("SaveSystem: Main save corrupt. Trying backup.")
 		main_data = _read_json(SAVE_DIR + SAVE_BACKUP)
+		meta_path += ".bak"
 		if not _valid_save(main_data):
 			push_error("SaveSystem: Both main and backup saves are corrupt.")
 			return false
 
 	# Read meta
-	var meta: Dictionary = _read_json(SAVE_DIR + SAVE_META)
+	var meta: Dictionary = _read_json(meta_path)
 	var save_version: String = str(main_data.get("version", meta.get("version", "0.0.0")))
 
 	# Migrate if needed
@@ -129,6 +118,8 @@ func delete_save() -> void:
 		dir.remove(SAVE_BACKUP)
 		dir.remove(SAVE_META)
 		dir.remove(SAVE_META + ".bak")
+		for name in [SAVE_MAIN, SAVE_BACKUP, SAVE_META, SAVE_META + ".bak"]:
+			dir.remove(name + ".tmp")
 
 
 # ============================================================================
@@ -257,37 +248,28 @@ func _write_json(path: String, data: Dictionary) -> bool:
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file == null:
 		return false
-	file.store_string(JSON.stringify(data))
+	var stored := file.store_string(JSON.stringify(data))
+	file.flush()
+	var ok := stored and file.get_error() == OK
 	file.close()
-	return true
+	return ok
 
 
-func _copy_file(from: String, to: String) -> void:
-	if not FileAccess.file_exists(from):
-		return
-	var src: FileAccess = FileAccess.open(from, FileAccess.READ)
+func _copy_file(from: String, to: String) -> bool:
+	var src := FileAccess.open(from, FileAccess.READ)
 	if src == null:
-		return
-	var dst: FileAccess = FileAccess.open(to, FileAccess.WRITE)
+		return false
+	var dst := FileAccess.open(to, FileAccess.WRITE)
 	if dst == null:
-		src.close()
-		return
-
-	# Copy in binary chunks to avoid decoding the entire JSON save into a String.
-	var remaining: int = src.get_length()
+		return false
+	var remaining := src.get_length()
 	while remaining > 0:
-		var chunk: PackedByteArray = src.get_buffer(mini(65536, remaining))
-		if chunk.is_empty():
-			break
-		dst.store_buffer(chunk)
+		var chunk := src.get_buffer(mini(65536, remaining))
+		if chunk.is_empty() or not dst.store_buffer(chunk):
+			return false
 		remaining -= chunk.size()
-
-	src.close()
 	dst.flush()
-	var copy_error: Error = dst.get_error()
-	dst.close()
-	if remaining > 0 or copy_error != OK:
-		push_error("SaveSystem: Failed to copy backup file.")
+	return dst.get_error() == OK
 
 
 # ============================================================================

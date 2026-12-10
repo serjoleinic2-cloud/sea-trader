@@ -104,13 +104,14 @@ func accept() -> Dictionary:
 	return _accept_offer(contract)
 
 func _accept_offer(contract: Dictionary) -> Dictionary:
+	var previous := get_active()
 	contract["loaded"] = false
 	contract["accepted_at"] = int(Time.get_unix_time_from_system())
 	GameState.economy_state["transport_contract"] = contract
-	SaveSystem.save_game()
-	# The first leg ends at the pickup port. The destination becomes the course
-	# only after the sealed cargo is aboard.
-	_port_system.select_destination(str(contract.origin_port_id))
+	# PortSystem commits the course and contract together.
+	if not _port_system.select_destination(str(contract.origin_port_id)):
+		GameState.economy_state["transport_contract"] = previous
+		return {"ok": false, "message": "Не удалось сохранить заказ и курс к порту загрузки."}
 	EventBus.contract_accepted.emit(str(contract.id))
 	return {"ok": true, "message": "Заказ принят. Загрузите опечатанный груз в этом порту."}
 
@@ -128,13 +129,18 @@ func load() -> Dictionary:
 		used += int(item.get("quantity", 0))
 	if used + int(contract.get("quantity", 0)) > int(GameState.ship_state.get("cargo_capacity", 0)):
 		return {"ok": false, "message": "Освободите место в трюме для заказа."}
-	var cargo: Array = GameState.ship_state.get("cargo", []).duplicate(true)
+	var previous_cargo: Array = GameState.ship_state.get("cargo", [])
+	var cargo: Array = previous_cargo.duplicate()
 	cargo.append({"resource_id": str(contract.resource_id), "quantity": int(contract.quantity), "contract_id": str(contract.id)})
 	GameState.ship_state["cargo"] = cargo
+	var previous_contract := contract
+	contract = contract.duplicate()
 	contract["loaded"] = true
 	GameState.economy_state["transport_contract"] = contract
-	SaveSystem.save_game()
-	_port_system.select_destination(str(contract.destination_port_id))
+	if not _port_system.select_destination(str(contract.destination_port_id)):
+		GameState.ship_state["cargo"] = previous_cargo
+		GameState.economy_state["transport_contract"] = previous_contract
+		return {"ok": false, "message": "Груз не принят: не удалось сохранить заказ и курс."}
 	EventBus.cargo_loaded.emit(str(contract.resource_id), int(contract.quantity))
 	return {"ok": true, "message": "Груз опечатан и загружен. Ведите корабль вручную в «%s»." % str(contract.destination_name)}
 
@@ -146,23 +152,35 @@ func complete() -> Dictionary:
 		return {"ok": false, "message": "Сначала загрузите груз в порту отправления."}
 	if str(GameState.ship_state.get("docked_port_id", "")) != str(contract.get("destination_port_id", "")):
 		return {"ok": false, "message": "Сдать груз можно только в порту назначения."}
+	var previous_cargo: Array = GameState.ship_state.get("cargo", [])
 	if not _remove_sealed_cargo(str(contract.id), int(contract.quantity)):
 		return {"ok": false, "message": "Опечатанный груз не найден в трюме."}
 	var reward: float = float(contract.get("reward", 0.0))
-	GameState.player_state["money"] = float(GameState.player_state.get("money", 0.0)) + reward
-	var stats: Dictionary = GameState.player_state.get("stats", {})
+	var previous_money: float = float(GameState.player_state.get("money", 0.0))
+	GameState.player_state["money"] = previous_money + reward
+	var previous_stats: Dictionary = GameState.player_state.get("stats", {})
+	var stats := previous_stats.duplicate()
 	stats["total_deliveries"] = int(stats.get("total_deliveries", 0)) + 1
 	stats["cargo_units_moved"] = int(stats.get("cargo_units_moved", 0)) + int(contract.get("quantity", 0))
 	stats["total_earned"] = float(stats.get("total_earned", 0.0)) + reward
 	GameState.player_state["stats"] = stats
-	var completed: Dictionary = GameState.economy_state.get("transport_completed", {})
+	var previous_completed: Dictionary = GameState.economy_state.get("transport_completed", {})
+	var completed := previous_completed.duplicate()
 	completed[_day_key()] = _completed_today() + 1
 	GameState.economy_state["transport_completed"] = completed
 	GameState.economy_state["transport_contract"] = {}
-	var completed_ids: Array = GameState.economy_state.get("completed_contract_ids", [])
+	var previous_ids: Array = GameState.economy_state.get("completed_contract_ids", [])
+	var completed_ids := previous_ids.duplicate()
 	completed_ids.append(str(contract.id))
 	GameState.economy_state["completed_contract_ids"] = completed_ids
-	SaveSystem.save_game()
+	if not SaveSystem.save_game():
+		GameState.economy_state["completed_contract_ids"] = previous_ids
+		GameState.economy_state["transport_contract"] = contract
+		GameState.economy_state["transport_completed"] = previous_completed
+		GameState.player_state["stats"] = previous_stats
+		GameState.player_state["money"] = previous_money
+		GameState.ship_state["cargo"] = previous_cargo
+		return {"ok": false, "message": "Не удалось сохранить сдачу заказа. Груз остался в трюме."}
 	EventBus.cargo_delivered.emit(str(contract.resource_id), int(contract.quantity))
 	EventBus.contract_completed.emit(str(contract.id), reward)
 	return {"ok": true, "message": "Заказ сдан: %s × %d. Получено %.0f." % [str(contract.resource_name), int(contract.quantity), reward]}
