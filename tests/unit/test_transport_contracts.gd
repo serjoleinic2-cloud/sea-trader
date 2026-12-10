@@ -60,6 +60,33 @@ func test_order_requires_known_second_port_and_honors_daily_limit() -> void:
 	GameState.economy_state["transport_completed"] = {Time.get_date_string_from_system(): 3}
 	assert_false(_contracts.offer().ok)
 
+func test_disk_failure_does_not_spend_contract_or_duplicate_reward() -> void:
+	assert_true(SaveSystem.save_game())
+	var dir := DirAccess.open(SaveSystem.SAVE_DIR)
+	assert_eq(dir.make_dir("save_main.json.tmp"), OK)
+	assert_false(_contracts.accept().ok)
+	assert_true(_contracts.get_active().is_empty())
+	dir.remove("save_main.json.tmp")
+	assert_true(_contracts.accept().ok)
+	assert_eq(dir.make_dir("save_main.json.tmp"), OK)
+	assert_false(_contracts.load().ok)
+	assert_false(_contracts.get_active().loaded)
+	assert_true(GameState.ship_state.cargo.is_empty())
+	dir.remove("save_main.json.tmp")
+	assert_true(_contracts.load().ok)
+	GameState.ship_state.docked_port_id = "remote"
+	var before := GameState.player_state.duplicate(true)
+	var economy := GameState.economy_state.duplicate(true)
+	var cargo: Array = GameState.ship_state.cargo.duplicate(true)
+	assert_eq(dir.make_dir("save_main.json.tmp"), OK)
+	assert_false(_contracts.complete().ok)
+	assert_eq(GameState.player_state, before)
+	assert_eq(GameState.economy_state, economy)
+	assert_eq(GameState.ship_state.cargo, cargo)
+	dir.remove("save_main.json.tmp")
+	assert_true(_contracts.complete().ok)
+	assert_false(_contracts.complete().ok)
+
 func test_multiple_orders_are_offered_and_selected_offer_is_accepted() -> void:
 	var offers: Array[Dictionary] = _contracts.get_offers()
 	assert_eq(offers.size(), 10)
