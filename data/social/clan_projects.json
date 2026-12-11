@@ -5,5 +5,6 @@
     {"id":"storm_watch","name":"Наблюдение за штормами","description":"Исследуйте штормовые фронты и отмечайте безопасные проходы.","target":20,"reward":"Награда клану за исследование","reward_key":"research","reward_value":1,"icon":"storm"},
     {"id":"convoy_aid","name":"Помощь конвоям","description":"Спасайте торговые суда и поддерживайте морскую торговлю.","target":20,"reward":"Клановый бонус торговли","reward_key":"trade","reward_value":1,"icon":"convoy"},
     {"id":"restored_archives","name":"Восстановление архивов","description":"Собирайте сведения о древних обломках и исчезнувших державах.","target":20,"reward":"Новый декоративный комплект","reward_key":"cosmetics","reward_value":1,"icon":"archive"}
+    ,{"id":"diplomatic_ports","name":"Дипломатические порты","description":"Помогайте портам пережить блокаду и сохраняйте торговые связи.","target":20,"reward":"Клановый бонус дипломатии","reward_key":"diplomacy","reward_value":1,"icon":"port"}
   ]
 }
