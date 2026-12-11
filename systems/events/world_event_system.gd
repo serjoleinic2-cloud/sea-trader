@@ -253,9 +253,12 @@ func _resolve_hazard_entry(zone: Dictionary) -> void:
 		return
 
 	var consequences: Array[String] = []
-	var hull_loss: float = _apply_component_damage("hull", float(effect.get("hull_damage", 0.0)))
-	var engine_loss: float = _apply_component_damage("engine", float(effect.get("engine_damage", 0.0)))
-	var steering_loss: float = _apply_component_damage("steering", float(effect.get("steering_damage", 0.0)))
+	var region_id: String = str(GameState.world_state.get("current_region", "open_sea"))
+	var region_state: Dictionary = GameState.world_state.get("region_event_state", {}).get(region_id, {})
+	var danger_factor: float = clampf(1.0 + float(region_state.get("danger", 0)) * 0.02, 1.0, 1.5)
+	var hull_loss: float = _apply_component_damage("hull", float(effect.get("hull_damage", 0.0)) * danger_factor)
+	var engine_loss: float = _apply_component_damage("engine", float(effect.get("engine_damage", 0.0)) * danger_factor)
+	var steering_loss: float = _apply_component_damage("steering", float(effect.get("steering_damage", 0.0)) * danger_factor)
 	if hull_loss > 0.0:
 		consequences.append("корпус −%.0f" % hull_loss)
 	if engine_loss > 0.0:
@@ -301,4 +304,3 @@ func get_active_event() -> Dictionary:
 		return hazard
 	var raw_event: Variant = GameState.economy_state.get("world_event", {})
 	return raw_event if raw_event is Dictionary else {}
-
