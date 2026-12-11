@@ -44,3 +44,14 @@ func test_chain_offers_next_event_on_following_day() -> void:
 	var next: Dictionary = _events.refresh_for_day("2026-12-12")
 	assert_eq(next.get("id"), "port_blockade")
 
+func test_event_history_survives_save_and_load() -> void:
+	var event: Dictionary = _events.refresh_for_day("2026-12-11")
+	var choice: String = str(event.get("choices", [""])[0])
+	assert_true(bool(_events.choose(choice).get("ok", false)))
+	var saved_history: Array = GameState.world_state.get("world_event_history", []).duplicate(true)
+	assert_true(SaveSystem.save_game())
+	GameState.reset_to_defaults()
+	assert_true(SaveSystem.load_game())
+	assert_eq(GameState.world_state.get("world_event_history", []), saved_history)
+	SaveSystem.delete_save()
+
