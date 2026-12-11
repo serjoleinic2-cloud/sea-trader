@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "events": [
+    {
+      "id": "storm_front",
+      "kind": "weather",
+      "title": "Фронт шторма",
+      "description": "Короткий путь закрыт тяжёлой погодой. Выбери безопасный обход или рискни корпусом.",
+      "art_key": "storm_front",
+      "choices": ["detour", "risk"]
+    },
+    {
+      "id": "lost_convoy",
+      "kind": "rescue",
+      "title": "Пропавший конвой",
+      "description": "Торговый конвой просит провести его к ближайшему порту.",
+      "art_key": "lost_convoy",
+      "choices": ["escort", "ignore"]
+    },
+    {
+      "id": "ancient_wreck",
+      "kind": "discovery",
+      "title": "Древний обломок",
+      "description": "Из воды показалась часть неизвестного корабля с гербом исчезнувшей державы.",
+      "art_key": "ancient_wreck",
+      "choices": ["salvage", "mark"]
+    },
+    {
+      "id": "port_blockade",
+      "kind": "faction",
+      "title": "Блокада порта",
+      "description": "Военный флот перекрыл гавань. Можно договориться, помочь порту или уйти.",
+      "art_key": "port_blockade",
+      "choices": ["negotiate", "help", "leave"]
+    }
+  ]
+}
