@@ -36,11 +36,20 @@ func claim(project_id: String) -> Dictionary:
 	var claimed: Array = clan.get("claimed_projects", []).duplicate()
 	claimed.append(project_id)
 	clan["claimed_projects"] = claimed
+	var bonuses: Dictionary = clan.get("bonuses", {}).duplicate()
+	var reward_key := str(selected.get("reward_key", ""))
+	if not reward_key.is_empty():
+		bonuses[reward_key] = int(bonuses.get(reward_key, 0)) + int(selected.get("reward_value", 1))
+		clan["bonuses"] = bonuses
 	if not SaveSystem.save_game():
 		if claimed.size() == 1:
 			clan.erase("claimed_projects")
 		else:
 			clan["claimed_projects"] = claimed.slice(0, claimed.size() - 1)
+		if reward_key and int(bonuses.get(reward_key, 0)) <= int(selected.get("reward_value", 1)):
+			clan.erase("bonuses")
+		elif reward_key:
+			bonuses[reward_key] = int(bonuses.get(reward_key, 0)) - int(selected.get("reward_value", 1))
 		return {"ok": false, "message": "Не удалось сохранить награду."}
 	return {"ok": true, "message": "Проект завершён: %s" % str(selected.get("name", ""))}
 
