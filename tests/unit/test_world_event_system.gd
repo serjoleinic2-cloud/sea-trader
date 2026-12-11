@@ -41,3 +41,13 @@ func test_choice_applies_effect_and_records_history() -> void:
 	assert_eq(str(_events.active().status), "resolved")
 	assert_eq(GameState.world_state.world_event_history.size(), 1)
 	assert_eq(str(GameState.world_state.world_event_history[0].choice), choice)
+
+func test_all_event_project_rewards_exist_in_clan_catalog() -> void:
+	var projects: Dictionary = {}
+	for raw in GameData.read("res://data/social/clan_projects.json").get("projects", []):
+		projects[str(raw.get("id", ""))] = true
+	for event in GameData.read("res://data/world/world_event_catalog.json").get("events", []):
+		for consequence in event.get("consequences", {}).values():
+			var project_id := str(consequence.get("clan_project", ""))
+			if not project_id.is_empty():
+				assert_true(projects.has(project_id), "missing clan project: %s" % project_id)
