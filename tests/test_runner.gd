@@ -7,6 +7,7 @@ const TEST_FILES: Array = [
 	"res://tests/unit/test_ship_heel.gd",
 	"res://tests/unit/test_company_progression.gd",
 	"res://tests/unit/test_clans.gd",
+	"res://tests/unit/test_clan_projects.gd",
 	"res://tests/unit/test_ship_wake.gd",
 	"res://tests/unit/test_ship_loadout.gd",
 	"res://tests/unit/test_render_visibility.gd",
@@ -74,4 +75,3 @@ func _run_file(path: String) -> void:
 	_total_fail += instance.failed
 	# Tests run synchronously; release their nodes/resources before quitting.
 	instance.free()
-
