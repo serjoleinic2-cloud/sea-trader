@@ -21,4 +21,5 @@ func test_board_reads_saved_points() -> void:
 func test_completed_project_can_be_claimed_once() -> void:
 	GameState.world_state["clan_projects"] = {"safe_routes": 20}
 	assert_true(_system.claim("safe_routes").ok)
+	assert_eq(int(GameState.company_state.social.clans.clan_a.bonuses.navigation), 1)
 	assert_false(_system.claim("safe_routes").ok)
