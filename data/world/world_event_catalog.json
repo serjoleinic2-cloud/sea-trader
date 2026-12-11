@@ -21,7 +21,7 @@
       "art_key": "lost_convoy",
       "choices": ["escort", "ignore"],
       "consequences": {
-        "escort": {"fuel": -5, "money": 180, "reputation": 3, "xp": 10, "prosperity": 2, "clan_project": "convoy_relief", "project_points": 2},
+        "escort": {"fuel": -5, "money": 180, "reputation": 3, "xp": 10, "prosperity": 2, "clan_project": "convoy_aid", "project_points": 2},
         "ignore": {"reputation": -1, "danger": 1, "xp": 2}
       },
       "chain": {"escort": "port_blockade"}
@@ -34,8 +34,8 @@
       "art_key": "ancient_wreck",
       "choices": ["salvage", "mark"],
       "consequences": {
-        "salvage": {"hull": -4, "money": 320, "xp": 12, "prosperity": 1, "clan_project": "archive_recovery", "project_points": 2},
-        "mark": {"reputation": 2, "xp": 6, "clan_project": "archive_recovery", "project_points": 1}
+        "salvage": {"hull": -4, "money": 320, "xp": 12, "prosperity": 1, "clan_project": "restored_archives", "project_points": 2},
+        "mark": {"reputation": 2, "xp": 6, "clan_project": "restored_archives", "project_points": 1}
       }
     },
     {
