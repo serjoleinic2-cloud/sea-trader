@@ -5,28 +5,160 @@ extends Node
 const EVENT_DURATION: int = 180
 const EVENT_DELAY: int = 300
 const HAZARD_RULES_PATH: String = "res://data/world/hazard_rules.json"
+const EVENT_CATALOG_PATH: String = "res://data/world/world_event_catalog.json"
+const EVENT_HISTORY_LIMIT: int = 50
 
 var _ship: Node2D
 var _hazard_zones: Array = []
 var _inside_zones: Dictionary = {}
 var _hazard_rules: Dictionary = {}
 var _previous_ship_position: Vector2 = Vector2.ZERO
+var _catalog: Array = []
+var _world_data: Dictionary = {}
+var _last_event_day: String = ""
 
 
 func _ready() -> void:
 	add_to_group("world_event_system")
+	_load_catalog()
 
 
 func initialize(ship: Node2D, world_data: Dictionary) -> void:
 	_ship = ship
+	_world_data = world_data
 	_hazard_zones = world_data.get("hazard_zones", [])
 	_hazard_rules = GameData.read(HAZARD_RULES_PATH)
 	_previous_ship_position = Vector2(GameState.ship_state.get("position", Vector2.ZERO))
+	_load_catalog()
 
 
 func _process(_delta: float) -> void:
 	_tick_hazard_encounters()
 	_tick_random_event()
+	if _ship != null and Vector2(GameState.ship_state.get("position", Vector2.ZERO)).distance_to(_previous_ship_position) > 1.0:
+		_refresh_catalog_event_for_today()
+
+
+func _load_catalog() -> void:
+	var data: Dictionary = GameData.read(EVENT_CATALOG_PATH)
+	var events: Variant = data.get("events", [])
+	_catalog = events if events is Array else []
+
+
+func set_world_data(world_data: Dictionary) -> void:
+	_world_data = world_data
+
+
+func refresh_for_day(day_key: String = "") -> Dictionary:
+	_load_catalog()
+	if _catalog.is_empty():
+		return {}
+	var key: String = day_key if day_key != "" else Time.get_date_string_from_system()
+	var saved: Variant = GameState.world_state.get("active_world_event", {})
+	if saved is Dictionary and not saved.is_empty():
+		var saved_day: String = str(saved.get("day_key", ""))
+		if saved_day == key and str(saved.get("status", "offered")) != "resolved":
+			return saved
+	var region_id: String = str(GameState.world_state.get("current_region", "open_sea"))
+	var pending_id: String = str(GameState.world_state.get("pending_world_event_id", ""))
+	var definition: Dictionary = {}
+	if pending_id != "":
+		for candidate in _catalog:
+			if candidate is Dictionary and str(candidate.get("id", "")) == pending_id:
+				definition = candidate
+				break
+		GameState.world_state.erase("pending_world_event_id")
+	if definition.is_empty():
+		var seed_key: String = "%s:%s:%s" % [str(GameState.world_state.get("seed", 0)), region_id, key]
+		var index: int = posmod(hash(seed_key), _catalog.size())
+		definition = _catalog[index] if _catalog[index] is Dictionary else {}
+	var event: Dictionary = definition.duplicate(true)
+	event["day_key"] = key
+	event["region_id"] = region_id
+	event["status"] = "offered"
+	event["offered_at"] = int(Time.get_unix_time_from_system())
+	GameState.world_state["active_world_event"] = event
+	_last_event_day = key
+	EventBus.world_event_offered.emit(str(event.get("id", "")))
+	SaveSystem.save_game()
+	return event
+
+
+func active() -> Dictionary:
+	var value: Variant = GameState.world_state.get("active_world_event", {})
+	return value if value is Dictionary else {}
+
+
+func choose(choice: String) -> Dictionary:
+	var event: Dictionary = active()
+	if event.is_empty() or str(event.get("status", "")) != "offered":
+		return {"ok": false, "reason": "no_active_event"}
+	var choices: Variant = event.get("choices", [])
+	if not choices is Array or not choices.has(choice):
+		return {"ok": false, "reason": "invalid_choice"}
+	var before: Dictionary = GameState.world_state.duplicate(true)
+	var before_player: Dictionary = GameState.player_state.duplicate(true)
+	var before_ship: Dictionary = GameState.ship_state.duplicate(true)
+	var before_company: Dictionary = GameState.company_state.duplicate(true)
+	_apply_choice(event, choice)
+	event["status"] = "resolved"
+	event["choice"] = choice
+	event["resolved_at"] = int(Time.get_unix_time_from_system())
+	GameState.world_state["active_world_event"] = event
+	var history: Array = GameState.world_state.get("world_event_history", []).duplicate(true)
+	history.append({"event_id": str(event.get("id", "")), "choice": choice, "day_key": str(event.get("day_key", "")), "region_id": str(event.get("region_id", "")), "resolved_at": int(event.get("resolved_at", 0))})
+	while history.size() > EVENT_HISTORY_LIMIT:
+		history.pop_front()
+	GameState.world_state["world_event_history"] = history
+	EventBus.world_event_resolved.emit(str(event.get("id", "")), choice)
+	if not SaveSystem.save_game():
+		GameState.world_state = before
+		GameState.player_state = before_player
+		GameState.ship_state = before_ship
+		GameState.company_state = before_company
+		return {"ok": false, "reason": "save_failed"}
+	return {"ok": true, "event": event}
+
+
+func _refresh_catalog_event_for_today() -> void:
+	var current: Dictionary = active()
+	if not current.is_empty() and str(current.get("status", "")) == "offered":
+		return
+	refresh_for_day(Time.get_date_string_from_system())
+
+
+func _apply_choice(event: Dictionary, choice: String) -> void:
+	var consequences: Dictionary = event.get("consequences", {}).get(choice, {})
+	var hull_delta: float = float(consequences.get("hull", 0.0))
+	var fuel_delta: float = float(consequences.get("fuel", 0.0))
+	var money_delta: float = float(consequences.get("money", 0.0))
+	var reputation_delta: float = float(consequences.get("reputation", 0.0))
+	if hull_delta < 0.0:
+		_apply_component_damage("hull", -hull_delta)
+	else:
+		GameState.ship_state["hull"] = minf(float(GameState.ship_state.get("hull", 100.0)) + hull_delta, 100.0)
+	GameState.ship_state["fuel"] = clampf(float(GameState.ship_state.get("fuel", 0.0)) + fuel_delta, 0.0, float(GameState.ship_state.get("fuel_max", 100.0)))
+	GameState.player_state["money"] = maxf(0.0, float(GameState.player_state.get("money", 0.0)) + money_delta)
+	GameState.player_state["reputation"] = clampf(float(GameState.player_state.get("reputation", 50.0)) + reputation_delta, 0.0, 100.0)
+	var xp_delta: int = int(consequences.get("xp", 0))
+	GameState.player_state["xp"] = maxi(0, int(GameState.player_state.get("xp", 0)) + xp_delta)
+	var region_id: String = str(event.get("region_id", "open_sea"))
+	var regions: Dictionary = GameState.world_state.get("region_event_state", {}).duplicate(true)
+	var region: Dictionary = regions.get(region_id, {})
+	region["prosperity"] = int(region.get("prosperity", 0)) + int(consequences.get("prosperity", 0))
+	region["danger"] = maxi(0, int(region.get("danger", 0)) + int(consequences.get("danger", 0)))
+	region["last_event_id"] = str(event.get("id", ""))
+	regions[region_id] = region
+	GameState.world_state["region_event_state"] = regions
+	var project: String = str(consequences.get("clan_project", ""))
+	if project != "":
+		var projects: Dictionary = GameState.world_state.get("clan_projects", {}).duplicate(true)
+		projects[project] = int(projects.get(project, 0)) + int(consequences.get("project_points", 1))
+		GameState.world_state["clan_projects"] = projects
+	var chain: Dictionary = event.get("chain", {}) if event.get("chain", {}) is Dictionary else {}
+	var next_event: String = str(chain.get(choice, ""))
+	if next_event != "":
+		GameState.world_state["pending_world_event_id"] = next_event
 
 
 func _tick_random_event() -> void:
@@ -161,9 +293,13 @@ func _show_hazard_notice(message: String, now: int) -> void:
 
 
 func get_active_event() -> Dictionary:
+	var catalog_event: Dictionary = active()
+	if not catalog_event.is_empty() and str(catalog_event.get("status", "")) == "offered":
+		return catalog_event
 	var now: int = int(Time.get_unix_time_from_system())
 	var hazard: Variant = GameState.economy_state.get("hazard_notice", {})
 	if hazard is Dictionary and not hazard.is_empty() and now < int(hazard.get("expires_at", 0)):
 		return hazard
 	var raw_event: Variant = GameState.economy_state.get("world_event", {})
 	return raw_event if raw_event is Dictionary else {}
+

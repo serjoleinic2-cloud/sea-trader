@@ -43,7 +43,11 @@ var world_state: Dictionary = {
 	"last_session_timestamp": 0,
 	"known_port_chunks": [],
 	"explored_chunks": {},
-	"chunk_generation_version": 1
+	"chunk_generation_version": 1,
+	"active_world_event": {},
+	"world_event_history": [],
+	"region_event_state": {},
+	"clan_projects": {}
 }
 
 # ============================================================================
@@ -235,7 +239,11 @@ func reset_to_defaults() -> void:
 		"last_session_timestamp": 0,
 		"known_port_chunks": [],
 		"explored_chunks": {},
-		"chunk_generation_version": 1
+		"chunk_generation_version": 1,
+		"active_world_event": {},
+		"world_event_history": [],
+		"region_event_state": {},
+		"clan_projects": {}
 	}
 	ship_state = {
 		"reverse_gear": false,
@@ -304,3 +312,4 @@ func reset_to_defaults() -> void:
 		"premium_expiry": 0,
 		"starter_pack_purchased": false
 	}
+

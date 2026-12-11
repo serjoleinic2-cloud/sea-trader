@@ -1,0 +1,56 @@
+{
+  "version": 2,
+  "events": [
+    {
+      "id": "storm_front",
+      "kind": "weather",
+      "title": "Фронт шторма",
+      "description": "Короткий путь закрыт тяжёлой погодой. Выбери безопасный обход или рискни корпусом.",
+      "art_key": "storm_front",
+      "choices": ["detour", "risk"],
+      "consequences": {
+        "detour": {"fuel": -8, "reputation": 1, "xp": 4, "prosperity": 1, "clan_project": "safe_routes", "project_points": 1},
+        "risk": {"hull": -12, "fuel": 4, "xp": 8, "danger": 2, "clan_project": "storm_watch", "project_points": 1}
+      }
+    },
+    {
+      "id": "lost_convoy",
+      "kind": "rescue",
+      "title": "Пропавший конвой",
+      "description": "Торговый конвой просит провести его к ближайшему порту.",
+      "art_key": "lost_convoy",
+      "choices": ["escort", "ignore"],
+      "consequences": {
+        "escort": {"fuel": -5, "money": 180, "reputation": 3, "xp": 10, "prosperity": 2, "clan_project": "convoy_relief", "project_points": 2},
+        "ignore": {"reputation": -1, "danger": 1, "xp": 2}
+      },
+      "chain": {"escort": "port_blockade"}
+    },
+    {
+      "id": "ancient_wreck",
+      "kind": "discovery",
+      "title": "Древний обломок",
+      "description": "Из воды показалась часть неизвестного корабля с гербом исчезнувшей державы.",
+      "art_key": "ancient_wreck",
+      "choices": ["salvage", "mark"],
+      "consequences": {
+        "salvage": {"hull": -4, "money": 320, "xp": 12, "prosperity": 1, "clan_project": "archive_recovery", "project_points": 2},
+        "mark": {"reputation": 2, "xp": 6, "clan_project": "archive_recovery", "project_points": 1}
+      }
+    },
+    {
+      "id": "port_blockade",
+      "kind": "faction",
+      "title": "Блокада порта",
+      "description": "Военный флот перекрыл гавань. Можно договориться, помочь порту или уйти.",
+      "art_key": "port_blockade",
+      "choices": ["negotiate", "help", "leave"],
+      "consequences": {
+        "negotiate": {"money": -120, "reputation": 2, "xp": 8, "prosperity": 1, "clan_project": "diplomatic_ports", "project_points": 1},
+        "help": {"hull": -8, "money": 260, "reputation": 5, "xp": 16, "prosperity": 3, "danger": -1, "clan_project": "diplomatic_ports", "project_points": 3},
+        "leave": {"reputation": -2, "danger": 1, "xp": 2}
+      }
+    }
+  ]
+}
+

@@ -17,6 +17,8 @@ signal ship_repaired(component: String, amount: float)
 signal port_discovered(port_id: String)
 signal port_entered(port_id: String)
 signal port_exited(port_id: String)
+signal world_event_offered(event_id: String)
+signal world_event_resolved(event_id: String, choice: String)
 signal building_activated(port_id: String, building_id: String)
 signal production_output_requested(port_id: String, building_id: String)
 signal region_entered(region_id: String)
@@ -66,3 +68,4 @@ signal navigation_destination_cleared()
 signal naval_battle_changed
 signal naval_shot_fired(origin: Vector2, target: Vector2, hit: bool)
 signal naval_shot_visual(origin: Vector2, target: Vector2, hit: bool, weapon_kind: String, heading: Vector2, attacker_id: String, gun_slot: int)
+
