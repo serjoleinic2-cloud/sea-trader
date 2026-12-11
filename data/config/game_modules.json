@@ -14,6 +14,10 @@
       "script": "res://systems/social/clan_system.gd"
     },
     {
+      "id": "ClanProjectSystem",
+      "script": "res://systems/social/clan_project_system.gd"
+    },
+    {
       "id": "CompanyProgression",
       "script": "res://systems/social/company_progression.gd",
       "after": ["ClanSystem"]
@@ -34,6 +38,18 @@
       "script": "res://systems/ui/social_sidebar.gd",
       "initialize": "initialize",
       "args": ["$main", "SocialWindow", "ClanSystem"]
+    },
+    {
+      "id": "ClanProjectsWindow",
+      "script": "res://systems/ui/clan_projects_window.gd",
+      "initialize": "initialize",
+      "args": ["ClanProjectSystem"],
+      "workspace_flag": "_open",
+      "navigation": {
+        "label": "Клановые проекты",
+        "method": "open",
+        "order": 55
+      }
     },
     {
       "id": "PortSystem",
