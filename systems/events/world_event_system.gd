@@ -295,9 +295,6 @@ func _show_hazard_notice(message: String, now: int) -> void:
 
 
 func get_active_event() -> Dictionary:
-	var catalog_event: Dictionary = active()
-	if not catalog_event.is_empty() and str(catalog_event.get("status", "")) == "offered":
-		return catalog_event
 	var now: int = int(Time.get_unix_time_from_system())
 	var hazard: Variant = GameState.economy_state.get("hazard_notice", {})
 	if hazard is Dictionary and not hazard.is_empty() and now < int(hazard.get("expires_at", 0)):
