@@ -33,9 +33,11 @@ func initialize(ship: Node2D, world_data: Dictionary) -> void:
 
 
 func _process(_delta: float) -> void:
+	var current_position: Vector2 = Vector2(GameState.ship_state.get("position", Vector2.ZERO))
+	var ship_moved: bool = _ship != null and current_position.distance_to(_previous_ship_position) > 1.0
 	_tick_hazard_encounters()
 	_tick_random_event()
-	if _ship != null and Vector2(GameState.ship_state.get("position", Vector2.ZERO)).distance_to(_previous_ship_position) > 1.0:
+	if ship_moved:
 		_refresh_catalog_event_for_today()
 
 
