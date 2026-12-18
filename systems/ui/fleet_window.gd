@@ -28,6 +28,7 @@ func _ready() -> void:
 	add_child(_button)
 	_panel = PanelContainer.new()
 	_panel.size = Vector2(1100, 660)
+	_panel.custom_minimum_size = Vector2.ZERO
 	add_child(_panel)
 	var margin := MarginContainer.new()
 	for side in ["left", "right"]:
@@ -36,9 +37,16 @@ func _ready() -> void:
 		# Keep the panel's minimum height inside the usable area on 720p displays.
 		margin.add_theme_constant_override("margin_" + side, 10)
 	_panel.add_child(margin)
+	var workspace_scroll := ScrollContainer.new()
+	workspace_scroll.name = "FleetWorkspaceScroll"
+	workspace_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	workspace_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	workspace_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	workspace_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	margin.add_child(workspace_scroll)
 	_garage = preload("res://systems/ui/fleet_garage_view.gd").new()
 	_garage.owner_window = self
-	margin.add_child(_garage)
+	workspace_scroll.add_child(_garage)
 	_armament_window = preload("res://systems/ui/naval_armament_window.gd").new()
 	_armament_window.closed.connect(_return_from_armament)
 	add_child(_armament_window)
