@@ -240,7 +240,7 @@ UI использует миниатюры `assets/ui/cards/*.svg`; пути н�
 2. Сначала прочитай [PROJECT_STATE.md](PROJECT_STATE.md), [TRUTH.md](TRUTH.md), [AI_DEVELOPMENT_RULES.md](AI_DEVELOPMENT_RULES.md), затем профильные документы и код задачи.
 3. Посмотри Git status и сохрани пользовательские незакоммиченные изменения. Не переноси работу в `main` без отдельного указания.
 4. Runtime-состояние — только через `GameState`; файлы сохранений — только через `SaveSystem`; статические данные — в JSON; правила игры — в системах, не в UI.
-5. Проверенная в корневом README версия Godot — **4.4.1**. Тесты запускаются так:
+5. Проверенная в корневом README версия Godot — **4.8**. Тесты запускаются так:
    ```bash
    GODOT_BIN=/path/to/godot bash tests/run_tests.sh
    ```

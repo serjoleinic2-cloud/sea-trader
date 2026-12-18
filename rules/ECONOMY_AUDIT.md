@@ -118,7 +118,7 @@
 
 ## Воспроизведение
 
-Godot 4.4.1, из корня проекта:
+Godot 4.8, из корня проекта:
 
 ```sh
 GODOT_BIN=/path/to/godot bash tests/run_tests.sh

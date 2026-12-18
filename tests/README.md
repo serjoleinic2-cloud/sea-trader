@@ -5,7 +5,7 @@
 ## Безопасный запуск на Windows
 
 ```powershell
-.\tests\run_tests.ps1 -GodotBin 'C:\path\to\Godot_v4.7.2-stable_win64_console.exe'
+.\tests\run_tests.ps1 -GodotBin 'C:\path\to\Godot_v4.8-stable_win64_console.exe'
 ```
 
 Скрипт копирует текущий код без `.git` и `.godot` во временную папку и задаёт
@@ -48,7 +48,7 @@ GODOT_BIN=/absolute/path/to/godot bash tests/run_tests.sh
 
 ## Подтверждение
 
-Автоматический запуск выполнен в Godot 4.4.1 headless на Linux 19 сентября 2026 года. Эти проверки подтверждают игровую логику и геометрию контролов; внешний вид Windows, Android-экспорт и датчики на телефоне проверяются отдельно.
+Текущий автоматический запуск выполняется в Godot 4.8 headless. Эти проверки подтверждают игровую логику и геометрию контролов; внешний вид Windows, Android-экспорт и датчики на телефоне проверяются отдельно.
 
 
 ## Игровое меню и карта — 16 октября 2026
